@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Eye, Filter, Download, ChevronDown, Trash2 } from 'lucide-react';
+import { Search, Eye, Filter, Download, ChevronDown, Trash2, KeyRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import './Orders.css';
@@ -7,6 +7,7 @@ import './Orders.css';
 import { useOrders } from '../../context/OrderContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useActivity } from '../../context/ActivityContext';
+import { getApiUrl } from '../../utils/apiConfig';
 import { showSuccess } from '../utils/alert';
 
 export default function Orders() {
@@ -95,6 +96,89 @@ export default function Orders() {
     showSuccess("Orders exported to CSV.");
   };
 
+  const handleGenerateDeleteKey = async () => {
+    const passkeyPrompt = await Swal.fire({
+      title: 'Generate Delete Key',
+      text: 'Masukkan passkey owner untuk membuat kode unik hapus transaksi (1x pakai).',
+      input: 'password',
+      inputPlaceholder: 'Passkey owner...',
+      inputAttributes: {
+        autocapitalize: 'off',
+        autocorrect: 'off'
+      },
+      showCancelButton: true,
+      confirmButtonText: 'Buat Kode Unik',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: 'var(--admin-accent, #dc5a1e)',
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return 'Passkey wajib diisi!';
+        }
+      }
+    });
+
+    if (!passkeyPrompt.isConfirmed) return;
+
+    try {
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const res = await fetch(`${getApiUrl()}/orders/delete-key/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          passkey: passkeyPrompt.value,
+          createdBy: user?.name || user?.email || 'Owner'
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        Swal.fire('Akses Ditolak', data.error || 'Passkey owner salah!', 'error');
+        return;
+      }
+
+      logActivity({
+        category: 'Pesanan',
+        title: 'Generate Delete Key',
+        description: `Kode unik hapus transaksi dibuat (${data.code}) - berlaku 1x pakai.`,
+        status: 'info'
+      });
+
+      const result = await Swal.fire({
+        icon: 'success',
+        title: 'Delete Key Siap Dipakai',
+        html: `
+          <div style="margin:12px 0;padding:14px 16px;background:rgba(220,90,30,0.1);border:1px dashed #dc5a1e;border-radius:8px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:1px;opacity:0.75;margin-bottom:4px;">KODE UNIK (1X PAKAI)</div>
+            <div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:3px;color:#dc5a1e;">${data.code}</div>
+          </div>
+          <div style="font-size:12px;opacity:0.8;">Berikan kode ini ke karyawan untuk menghapus 1 transaksi. Setelah dipakai, kode otomatis hangus.</div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Salin Kode',
+        cancelButtonText: 'Tutup',
+        confirmButtonColor: 'var(--admin-accent, #dc5a1e)'
+      });
+
+      if (result.isConfirmed) {
+        try {
+          await navigator.clipboard.writeText(data.code);
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: `Kode ${data.code} disalin`,
+            showConfirmButton: false,
+            timer: 1800
+          });
+        } catch (err) {
+          console.error('Clipboard copy failed:', err);
+        }
+      }
+    } catch (err) {
+      Swal.fire('Error', 'Gagal terhubung ke server.', 'error');
+    }
+  };
+
   return (
     <div className="orders-page">
       <div className="orders-header">
@@ -102,7 +186,28 @@ export default function Orders() {
           <h2>Orders & Sales</h2>
           <p>Monitor customer transactions, POS checkouts and online orders.</p>
         </div>
-        <div className="orders-actions">
+        <div className="orders-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={handleGenerateDeleteKey}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              padding: '9px 14px',
+              borderRadius: '6px',
+              border: '1px solid rgba(220, 90, 30, 0.5)',
+              background: 'rgba(220, 90, 30, 0.12)',
+              color: 'var(--admin-accent, #f97316)',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer'
+            }}
+            title="Buat kode unik 1x pakai untuk hapus transaksi (khusus Owner)"
+          >
+            <KeyRound size={16} />
+            Delete Key
+          </button>
           <button className="export-btn" onClick={handleExportCSV}>
             <Download size={16} />
             Export CSV
@@ -250,22 +355,36 @@ export default function Orders() {
                       onClick={async (e) => {
                         e.stopPropagation();
                         const result = await Swal.fire({
-                          title: 'Hapus Pesanan?',
-                          text: "Stok akan dikembalikan dan pesanan ini akan dihapus permanen dari sistem. Anda yakin?",
+                          title: 'Hapus Transaksi?',
+                          html: '<div style="font-size:13px;line-height:1.5;">Stok akan dikembalikan dan pesanan ini akan dihapus permanen.<br/>Masukkan <b>Kode Unik (Delete Key)</b> dari Owner:</div>',
+                          input: 'text',
+                          inputPlaceholder: 'Contoh: DEL-8K4M9P',
+                          inputAttributes: {
+                            autocapitalize: 'characters',
+                            autocorrect: 'off',
+                            style: 'text-transform:uppercase;font-family:monospace;font-weight:700;letter-spacing:2px;text-align:center;'
+                          },
                           icon: 'warning',
                           showCancelButton: true,
                           confirmButtonColor: '#d33',
                           cancelButtonColor: '#3085d6',
-                          confirmButtonText: 'Ya, Hapus!'
+                          confirmButtonText: 'Ya, Hapus!',
+                          cancelButtonText: 'Batal',
+                          inputValidator: (value) => {
+                            if (!value || !value.trim()) {
+                              return 'Kode unik wajib diisi!';
+                            }
+                          }
                         });
                         
                         if (result.isConfirmed) {
                           try {
-                            await deleteOrder(order.id);
+                            const enteredKey = result.value.trim().toUpperCase();
+                            await deleteOrder(order.id, enteredKey);
                             Swal.fire('Terhapus!', 'Pesanan berhasil dihapus dan stok dikembalikan.', 'success');
-                            logActivity({ category: 'Pesanan', title: 'Hapus Pesanan', description: `Pesanan ${order.id} dihapus dan stok dikembalikan.`, status: 'warning' });
+                            logActivity({ category: 'Pesanan', title: 'Hapus Pesanan', description: `Pesanan ${order.id} dihapus menggunakan kode ${enteredKey} dan stok dikembalikan.`, status: 'warning' });
                           } catch (err) {
-                            Swal.fire('Error', 'Gagal menghapus pesanan', 'error');
+                            Swal.fire('Gagal', err?.message || 'Gagal menghapus pesanan', 'error');
                           }
                         }
                       }}

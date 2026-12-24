@@ -1,6 +1,6 @@
 import { getApiUrl, getBackendUrl } from '../../utils/apiConfig';
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, User, Lock, Eye, EyeOff } from 'lucide-react';
 import './AdminLogin.css';
 
@@ -11,6 +11,14 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const params = new URLSearchParams(location.search);
+  const rawRedirect = params.get('redirect') || '';
+  const safeRedirect = rawRedirect.startsWith('/admin') && !rawRedirect.startsWith('/admin/login')
+    ? rawRedirect
+    : '';
+  const isPosLogin = safeRedirect.startsWith('/admin/pos');
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -29,8 +37,14 @@ export default function AdminLogin() {
       if (res.ok) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        // Redirect to admin dashboard
-        navigate('/admin');
+        // Redirect back to requested admin page (e.g. POS), default to POS for cashier
+        if (safeRedirect) {
+          navigate(safeRedirect, { replace: true });
+        } else if (data.user?.role === 'cashier') {
+          navigate('/admin/pos', { replace: true });
+        } else {
+          navigate('/admin', { replace: true });
+        }
       } else {
         setError(data.error || 'Login failed');
       }
@@ -56,8 +70,12 @@ export default function AdminLogin() {
           <Link to="/" className="back-link"><ArrowLeft size={16} /> Back to Store</Link>
           
           <div className="login-form-container">
-            <h3>Welcome Back, Admin</h3>
-            <p className="login-subtitle">Enter your credentials to access the dashboard.</p>
+            <h3>{isPosLogin ? 'Preyson POS Login' : 'Welcome Back, Admin'}</h3>
+            <p className="login-subtitle">
+              {isPosLogin
+                ? 'Silakan login untuk masuk langsung ke halaman kasir (POS).'
+                : 'Enter your credentials to access the dashboard.'}
+            </p>
             
             {error && <div className="login-error-msg" style={{color: 'red', marginBottom: '15px', background: '#ffebee', padding: '10px', borderRadius: '4px'}}>{error}</div>}
 
@@ -101,7 +119,7 @@ export default function AdminLogin() {
               </div>
               
               <button type="submit" className="login-submit-btn" disabled={isLoading}>
-                {isLoading ? 'SIGNING IN...' : 'SIGN IN TO ADMIN'}
+                {isLoading ? 'SIGNING IN...' : (isPosLogin ? 'SIGN IN TO POS' : 'SIGN IN TO ADMIN')}
               </button>
             </form>
           </div>

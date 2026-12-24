@@ -51,6 +51,12 @@ export default function InvoiceModal({ isOpen, onClose, order, isEventMode }) {
               <span>Subtotal</span>
               <span>{displayPrice(order.subtotal)}</span>
             </div>
+            {order.discount > 0 && (
+              <div className="totals-row">
+                <span>Discount{order.voucherCode ? ` (${order.voucherCode})` : ''}</span>
+                <span>-{displayPrice(order.discount)}</span>
+              </div>
+            )}
             {order.tax > 0 && (
               <div className="totals-row">
                 <span>Tax</span>

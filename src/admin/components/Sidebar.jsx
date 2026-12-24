@@ -49,13 +49,13 @@ export default function Sidebar({ isCollapsed, onLinkClick }) {
             <MonitorSmartphone size={20} />
             <span>POS</span>
           </NavLink>
+          <NavLink to="/admin/orders" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`} title="Transactions">
+            <ShoppingCart size={20} />
+            <span>TRANSACTIONS</span>
+          </NavLink>
           <NavLink to="/admin/products" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`} title="Products">
             <Box size={20} />
             <span>PRODUCTS</span>
-          </NavLink>
-          <NavLink to="/admin/orders" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`} title="Orders">
-            <ShoppingCart size={20} />
-            <span>ORDERS</span>
           </NavLink>
 
           {!isCashier && (

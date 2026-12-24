@@ -37,6 +37,15 @@
   animation: fadeInSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.admin-layout.pos-fullscreen .admin-content {
+  padding: 0;
+  overflow: hidden;
+}
+
+.admin-layout.pos-fullscreen .admin-content > * {
+  animation: none;
+}
+
 /* Global Admin UI Components */
 .action-btn-primary {
   display: inline-flex;

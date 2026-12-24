@@ -4,8 +4,9 @@ import { useProducts } from '../../context/ProductContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { 
   TrendingUp, TrendingDown, DollarSign, ShoppingBag, Package, 
-  AlertTriangle, AlertCircle, ShoppingCart, ChevronDown, Filter, Printer 
+  AlertTriangle, AlertCircle, ShoppingCart, ChevronDown, Filter, Printer, Clock 
 } from 'lucide-react';
+import ShiftHistoryTab from '../components/ShiftHistoryTab';
 import './Reports.css';
 
 export default function Reports() {
@@ -242,6 +243,12 @@ export default function Reports() {
           onClick={() => setActiveTab('products')}
         >
           <Package size={16} /> Product Performance
+        </button>
+        <button 
+          className={`tab-btn ${activeTab === 'shifts' ? 'active' : ''}`}
+          onClick={() => setActiveTab('shifts')}
+        >
+          <Clock size={16} /> Shift Kasir
         </button>
       </div>
 
@@ -585,6 +592,8 @@ export default function Reports() {
 
         </div>
       )}
+
+      {activeTab === 'shifts' && <ShiftHistoryTab />}
 
     </div>
   );

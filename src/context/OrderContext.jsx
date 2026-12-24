@@ -57,12 +57,16 @@ export function OrderProvider({ children }) {
     }
   };
 
-  const deleteOrder = async (id) => {
+  const deleteOrder = async (id, deleteKey) => {
     try {
       const res = await fetch(`${API_URL}/orders/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: deleteKey ? { 'x-delete-key': deleteKey } : {}
       });
-      if (!res.ok) throw new Error('Failed to delete order');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to delete order');
+      }
       setOrders(prev => prev.filter(order => order.id !== id));
       return true;
     } catch (err) {

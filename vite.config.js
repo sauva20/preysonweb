@@ -14,6 +14,8 @@ export default defineConfig({
         name: 'Preyson Moto Admin POS',
         short_name: 'PreysonPOS',
         description: 'Preyson Moto Offline POS System',
+        start_url: '/admin/pos',
+        scope: '/',
         theme_color: '#F97316',
         background_color: '#000000',
         display: 'standalone',

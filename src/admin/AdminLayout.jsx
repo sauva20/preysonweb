@@ -23,7 +23,11 @@ export default function AdminLayout() {
     const userStr = localStorage.getItem('user');
     const user = userStr ? JSON.parse(userStr) : null;
     if (!user || user.role === 'customer') {
-      navigate('/admin/login');
+      const targetPath = location.pathname + location.search;
+      const redirectParam = targetPath && targetPath !== '/admin' && targetPath !== '/admin/dashboard'
+        ? `?redirect=${encodeURIComponent(targetPath)}`
+        : '';
+      navigate(`/admin/login${redirectParam}`, { replace: true });
       return;
     }
 
@@ -56,19 +60,25 @@ export default function AdminLayout() {
     }
   };
 
+  const isPosFullscreen = location.pathname.startsWith('/admin/pos');
+
   return (
-    <div className={`admin-layout ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+    <div className={`admin-layout ${isSidebarCollapsed ? 'collapsed' : ''} ${isPosFullscreen ? 'pos-fullscreen' : ''}`}>
       {/* Mobile overlay backdrop */}
-      {!isSidebarCollapsed && (
+      {!isPosFullscreen && !isSidebarCollapsed && (
         <div className="sidebar-mobile-backdrop" onClick={() => setIsSidebarCollapsed(true)}></div>
       )}
       
-      <Sidebar isCollapsed={isSidebarCollapsed} onLinkClick={handleSidebarLinkClick} />
+      {!isPosFullscreen && (
+        <Sidebar isCollapsed={isSidebarCollapsed} onLinkClick={handleSidebarLinkClick} />
+      )}
       <div className="admin-main">
-        <Topbar 
-          isSidebarCollapsed={isSidebarCollapsed} 
-          onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)} 
-        />
+        {!isPosFullscreen && (
+          <Topbar 
+            isSidebarCollapsed={isSidebarCollapsed} 
+            onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)} 
+          />
+        )}
         <div className="admin-content">
           <Outlet />
         </div>

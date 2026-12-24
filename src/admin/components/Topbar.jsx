@@ -121,8 +121,8 @@ export default function Topbar({ isSidebarCollapsed, onToggleSidebar }) {
   const navItems = [
     { title: 'Dashboard', subtitle: 'Analisis & Statistik Bisnis', path: '/admin/dashboard', badge: 'Menu' },
     { title: 'Point of Sale (POS)', subtitle: 'Kasir & Transaksi Toko', path: '/admin/pos', badge: 'Kasir' },
+    { title: 'Transactions', subtitle: 'Daftar Transaksi & Pesanan', path: '/admin/orders', badge: 'Transaksi' },
     { title: 'Products', subtitle: 'Kelola Katalog & Stok', path: '/admin/products', badge: 'Inventory' },
-    { title: 'Orders & Sales', subtitle: 'Daftar Pesanan Masuk & Selesai', path: '/admin/orders', badge: 'Sales' },
     { title: 'Promotion & Discount', subtitle: 'Voucher & Potongan Harga', path: '/admin/discount', badge: 'Promo' },
     { title: 'Customers', subtitle: 'Data Pelanggan & Kontak', path: '/admin/customers', badge: 'CRM' },
     { title: 'Reports & Analytics', subtitle: 'Laporan Penjualan & Pendapatan', path: '/admin/reports', badge: 'Laporan' },
