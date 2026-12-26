@@ -709,10 +709,16 @@ export default function POS() {
                 <div className="pos-menu-divider" />
 
                 <div className="pos-menu-section">
-                  <button type="button" className="pos-menu-item primary" onClick={() => handlePosNavigate('/admin/dashboard')}>
+                  <button type="button" className="pos-menu-item primary" onClick={() => handlePosNavigate('/admin/pos/dashboard')}>
                     <LayoutDashboard size={17} />
-                    <span>Dashboard Admin</span>
+                    <span>Dashboard POS</span>
                   </button>
+                  {currentUser?.role !== 'cashier' && (
+                    <button type="button" className="pos-menu-item" onClick={() => handlePosNavigate('/admin/dashboard')}>
+                      <Store size={17} />
+                      <span>Dashboard Admin (Global)</span>
+                    </button>
+                  )}
                   <button type="button" className="pos-menu-item" onClick={() => handlePosNavigate('/admin/orders')}>
                     <ShoppingCart size={17} />
                     <span>Transaksi</span>

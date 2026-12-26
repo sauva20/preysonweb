@@ -42,6 +42,7 @@ import AdminLogin from './admin/pages/AdminLogin';
 import AdminLayout from './admin/AdminLayout';
 import Dashboard from './admin/pages/Dashboard';
 import POS from './admin/pages/POS';
+import POSDashboard from './admin/pages/POSDashboard';
 import Campaign from './admin/pages/Campaign';
 import Products from './admin/pages/Products';
 import Orders from './admin/pages/Orders';
@@ -167,6 +168,7 @@ function App() {
                             <Route index element={<Navigate to="/admin/dashboard" replace />} />
                             <Route path="dashboard" element={<Dashboard />} />
                             <Route path="pos" element={<POS />} />
+                            <Route path="pos/dashboard" element={<POSDashboard />} />
                             <Route path="orders" element={<Orders />} />
                             <Route path="orders/:id" element={<OrderDetails />} />
                             <Route path="discount" element={<Discount />} />
