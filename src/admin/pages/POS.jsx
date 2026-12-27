@@ -437,24 +437,16 @@ export default function POS() {
   };
 
   const addToCart = (product, sizeName, maxStock, priceOverride) => {
-    if (maxStock <= 0) {
-      Swal.fire({ icon: 'error', text: 'Out of stock!', confirmButtonColor: 'var(--admin-accent)' });
-      return;
-    }
+    // POS uses unlimited stock (does not depend on or affect website stock)
     const price = priceOverride !== undefined ? priceOverride : (isEventMode ? product.eventPrice : product.price);
     
     const existing = cartItems.find(item => item.id === product.id && item.size === sizeName);
     if (existing) {
-      if (existing.quantity >= maxStock) {
-        Swal.fire({ icon: 'warning', text: `Cannot add more. Only ${maxStock} in stock.`, confirmButtonColor: 'var(--admin-accent)' });
-        return;
-      }
       setCartItems(cartItems.map(item =>
         (item.id === product.id && item.size === sizeName) ? { ...item, quantity: item.quantity + 1 } : item
       ));
     } else {
-      // Need a unique key for cart items if same product different sizes
-      setCartItems([...cartItems, { ...product, cartItemId: Date.now() + Math.random(), quantity: 1, size: sizeName, maxStock, price }]);
+      setCartItems([...cartItems, { ...product, cartItemId: Date.now() + Math.random(), quantity: 1, size: sizeName, maxStock: Infinity, price }]);
     }
   };
 
@@ -531,11 +523,6 @@ export default function POS() {
     setCartItems(cartItems.map(item => {
       if (item.cartItemId === cartItemId) {
         const newQ = item.quantity + delta;
-        const stockLimit = item.maxStock || item.stock;
-        if (newQ > stockLimit) {
-          Swal.fire({ icon: 'warning', text: `Cannot add more. Only ${stockLimit} in stock.`, confirmButtonColor: 'var(--admin-accent)' });
-          return item;
-        }
         return { ...item, quantity: Math.max(1, newQ) };
       }
       return item;
@@ -622,12 +609,8 @@ export default function POS() {
       };
 
       if (isEventMode || !navigator.onLine) {
-        // Save to offline queue and instantly deduct stock locally
+        // Save to offline queue (POS uses unlimited stock, so do not deduct local web stock)
         addPendingOrder(orderPayload);
-        if (deductStockLocally) {
-          deductStockLocally(orderPayload.items, isEventMode);
-        }
-        // Instead of Swal, we show Invoice
       } else {
         // Send directly to API
         await addOrder(orderPayload);
@@ -940,7 +923,7 @@ export default function POS() {
                     style={product.image ? { backgroundImage: `url('${product.image}')` } : {}}
                   >
                     <div className="pos-badges">
-                      <span className={`pos-stock-badge ${(isEventMode ? product.eventStock : product.stock) < 5 ? 'low-stock' : ''}`}>{isEventMode ? product.eventStock : product.stock} IN STOCK</span>
+                      <span className="pos-stock-badge">UNLIMITED</span>
                       {hasDiscount && <span className="pos-discount-badge">{badgeText}</span>}
                       {product.sold > 0 && <span className="pos-sold-badge">{product.sold} SOLD</span>}
                     </div>
@@ -1010,8 +993,7 @@ export default function POS() {
                   <span>{item.quantity}</span>
                   <button 
                     onClick={() => handleQuantity(item.cartItemId, 1)}
-                    disabled={item.quantity >= (item.maxStock || item.stock)}
-                    style={{ opacity: item.quantity >= (item.maxStock || item.stock) ? 0.4 : 1, cursor: item.quantity >= (item.maxStock || item.stock) ? 'not-allowed' : 'pointer' }}
+                    style={{ opacity: 1, cursor: 'pointer' }}
                   >
                     <Plus size={14} />
                   </button>
@@ -1243,22 +1225,18 @@ export default function POS() {
             <h2>Select Size for {selectedProductForSize.product.name}</h2>
             <div className="size-grid">
               {selectedProductForSize.sizes.map((s, idx) => {
-                const sObj = typeof s === 'string' ? { name: s, stock: selectedProductForSize.product.stock } : s;
-                const actualStock = isEventMode ? selectedProductForSize.stockToUse : sObj.stock;
+                const sObj = typeof s === 'string' ? { name: s } : s;
                 return (
                   <button
                     key={idx}
-                    className={`size-btn ${actualStock <= 0 ? 'disabled' : ''}`}
+                    className="size-btn"
                     onClick={() => {
-                      if (actualStock > 0) {
-                        addToCart(selectedProductForSize.product, sObj.name, actualStock, selectedProductForSize.priceToUse);
-                        setSelectedProductForSize(null);
-                      }
+                      addToCart(selectedProductForSize.product, sObj.name, Infinity, selectedProductForSize.priceToUse);
+                      setSelectedProductForSize(null);
                     }}
-                    disabled={actualStock <= 0}
                   >
                     <span className="size-name">{sObj.name}</span>
-                    <span className="size-stock">{actualStock > 0 ? `${actualStock} in stock` : 'Out of stock'}</span>
+                    <span className="size-stock">Unlimited</span>
                   </button>
                 );
               })}
