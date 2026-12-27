@@ -923,7 +923,6 @@ export default function POS() {
                     style={product.image ? { backgroundImage: `url('${product.image}')` } : {}}
                   >
                     <div className="pos-badges">
-                      <span className="pos-stock-badge">UNLIMITED</span>
                       {hasDiscount && <span className="pos-discount-badge">{badgeText}</span>}
                       {product.sold > 0 && <span className="pos-sold-badge">{product.sold} SOLD</span>}
                     </div>
@@ -1236,7 +1235,6 @@ export default function POS() {
                     }}
                   >
                     <span className="size-name">{sObj.name}</span>
-                    <span className="size-stock">Unlimited</span>
                   </button>
                 );
               })}
